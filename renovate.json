@@ -4,7 +4,7 @@
   "baseBranchPatterns": ["main", "nightly"],
   "packageRules": [
     {
-      "description": "On main, turns off the updates that are not the Dockerfile's base image: they land on nightly and reach main when nightly is promoted. Security fixes still open on both branches, because the preset's vulnerabilityAlerts forces them on.",
+      "description": "On main, turns off the updates that are not the Dockerfile's base image: they land on nightly and reach main when nightly is promoted. A fix for a vulnerability alert still opens on both branches, because the preset's vulnerabilityAlerts forces it on. No alert covers a pin on a GitHub release, so a newer ffmpeg, whatever it fixes, reaches main only when nightly is promoted.",
       "matchBaseBranches": ["main"],
       "matchManagers": ["!dockerfile"],
       "enabled": false
