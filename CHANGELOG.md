@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/chodeus/BeatsCheck/compare/v1.5.9...v1.6.0) (2026-12-26)
+
+
+### Features
+
+* **image:** :latest follows releases, :main follows every merge ([#337](https://github.com/chodeus/BeatsCheck/issues/337)) ([fb1ab45](https://github.com/chodeus/BeatsCheck/commit/fb1ab4590bc0ff262874c08ea96917946f17e3f6))
+
 ## [1.5.9](https://github.com/chodeus/BeatsCheck/compare/v1.5.8...v1.5.9) (2026-10-15)
 
 
