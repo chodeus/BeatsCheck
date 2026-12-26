@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/chodeus/BeatsCheck/compare/v1.6.0...v1.7.0) (2026-12-26)
+
+
+### Features
+
+* **image:** :nightly follows every merge, and :main is the same image as :latest ([#339](https://github.com/chodeus/BeatsCheck/issues/339)) ([cf9db9d](https://github.com/chodeus/BeatsCheck/commit/cf9db9de574e5c4b4aa933de354ad0880845e523))
+
 ## [1.6.0](https://github.com/chodeus/BeatsCheck/compare/v1.5.9...v1.6.0) (2026-12-26)
 
 
