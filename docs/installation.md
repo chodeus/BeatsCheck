@@ -108,10 +108,11 @@ The third argument is the log file path. All state files (`processed.txt`, `corr
 
 | Tag | What you get |
 |-----|--------------|
-| `latest` | The newest release. It is built again, with the same BeatsCheck version, when its base image or its system packages have updates. A new major version of the base image waits for the next release. |
+| `latest` | The `main` branch: the newest release, built again with the same BeatsCheck version when its base image or its system packages have updates. A security fix can reach it between releases. Everything else comes from `nightly` when a release is made: the changes first, then the new version number. |
 | `X.Y.Z`, such as `1.5.9` | That release only. It gets no automatic updates: what `latest` gets after the release does not reach it. |
 | `X.Y`, such as `1.5` | The newest release of that minor version. Like `X.Y.Z`, it gets no automatic updates between releases. |
-| `main` | Every change merged to `main`, before it is released. |
+| `main` | The same image as `latest`. |
+| `nightly` | Every change merged to the `nightly` branch, as soon as it is merged and before it is released. For testing what the next release brings. It shows the version number of the release that it is built on. |
 
 ## Updating
 
