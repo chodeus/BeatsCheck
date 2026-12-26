@@ -1,9 +1,12 @@
+# The base image of both stages, pinned by digest. latest.yml builds a release with main's value of it (a new major waits for the next release).
+ARG ALPINE_IMAGE=alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+
 # ---- ffmpeg fetch stage ----
 # Download + SHA-256 verify the static ffmpeg from chodeus/ffmpeg-static. The
 # linux assets are built there from pinned upstream source (LGPL-3.0), not
 # mirrored — only that repo's Windows assets are BtbN mirrors, and we take none.
 # Runs on the build host; validated against musl in the final stage below.
-FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS ffmpeg-fetch
+FROM --platform=$BUILDPLATFORM ${ALPINE_IMAGE} AS ffmpeg-fetch
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=chodeus/ffmpeg-static versioning=regex:^n?(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?$
 ARG FFMPEG_VERSION=n9.1
@@ -26,7 +29,7 @@ RUN set -eux; \
     chmod +x /out/ffmpeg
 
 # ---- final image ----
-FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+FROM ${ALPINE_IMAGE}
 
 ARG BUILD_DATE
 ARG VCS_REF

@@ -34,7 +34,7 @@ docker exec beatscheck reset-webui-password   # forgot the WebUI password
 
 ## Documentation
 
-- [Installation](docs/installation.md) — Docker Compose, docker run, Unraid, without Docker, updating
+- [Installation](docs/installation.md) — Docker Compose, docker run, Unraid, without Docker, image tags, updating
 - [Scanning and deleting](docs/usage.md) — scan, review, delete and rescan
 - [Configuration](docs/configuration.md) — every setting, environment variables, output files
 - [How it works](docs/how-it-works.md) — the decode test, cut-short files, safety features, performance

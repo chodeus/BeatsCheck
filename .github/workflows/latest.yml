@@ -1,0 +1,108 @@
+name: "Latest"
+
+# Builds the newest release as `:latest` with the base image from main (a new major waits for the next release), so the
+# base image and the system packages move between releases. Version tags come only from a run that is given the release's tag.
+
+on:
+  # A push that changes the Dockerfile: `line` says whether it changed the base image that the build takes.
+  push:
+    branches:
+      - main
+    paths:
+      - Dockerfile
+  # What image-refresh.yml sends when `:latest` is behind on packages.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The tag of the newest release, such as v1.6.0, to build it with its version tags: for when its own build failed. Empty: the newest release, as latest alone.'
+        type: string
+        default: ''
+  # release-please.yml calls this with the tag of the release it cut.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        default: ''
+    secrets:
+      DISCORD_WEBHOOK_URL:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  line:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.line.outputs.tag }}
+      version: ${{ steps.line.outputs.version }}
+      sha: ${{ steps.line.outputs.sha }}
+      build_args: ${{ steps.line.outputs.build_args }}
+      build: ${{ steps.line.outputs.build }}
+      number: ${{ steps.count.outputs.number }}
+      date: ${{ steps.count.outputs.date }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # release-line reads the tags and the history of main.
+          fetch-depth: 0
+      - id: line
+        uses: chodeus/chodeus-ops/.github/actions/release-line@2c357d38693d9d640573e42f7768d209c2d55399 # main
+        with:
+          tag: ${{ inputs.tag }}
+          # Only for this file's own push: a release that was just cut is built whatever push its run came from.
+          before: ${{ inputs.tag == '' && github.event.before || '' }}
+      - id: count
+        if: ${{ steps.line.outputs.build == 'true' }}
+        env:
+          SHA: ${{ steps.line.outputs.sha }}
+        run: |
+          set -euo pipefail
+          {
+            echo "number=$(git rev-list --count "$SHA")"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: line
+    if: ${{ needs.line.outputs.build == 'true' }}
+    # The union the called workflow's jobs declare: checkout, the GHCR push,
+    # and the Trivy SARIF upload. A called workflow can only reduce these.
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    with:
+      # The commit of the release. With it the build takes `latest` only when the release-line guard allows it.
+      ref: ${{ needs.line.outputs.sha }}
+      release_version: ${{ inputs.tag != '' && needs.line.outputs.version || '' }}
+      # Start the image on each platform and wait for its HEALTHCHECK before pushing.
+      smoke_healthcheck: true
+      # BUILD_DATE changes with every build, so the upgrade layer never comes from the cache.
+      build_args: |
+        ${{ needs.line.outputs.build_args }}
+        BUILD_DATE=${{ needs.line.outputs.date }}
+        VCS_REF=${{ needs.line.outputs.sha }}
+        VERSION=${{ needs.line.outputs.tag }}
+        BUILD_NUMBER=${{ needs.line.outputs.number }}
+
+  notify:
+    needs: [line, build]
+    # A failed job, or a build that passed and pushed nothing: the guard kept `latest`, and its warning in the run says why.
+    if: ${{ always() && (needs.line.result == 'failure' || needs.build.result == 'failure' || (needs.build.result == 'success' && needs.build.outputs.pushed != 'true')) }}
+    # notify-discord.yml declares permissions: {} — it needs no scopes.
+    permissions: {}
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    with:
+      event_type: build
+      status: ${{ needs.build.result == 'success' && 'warning' || 'failure' }}
+      title: ${{ needs.build.result == 'success' && '⚠️ latest was left as it is' || inputs.tag != '' && format('❌ Build of release {0} failed', inputs.tag) || '❌ Build of latest failed' }}
+      description: ${{ needs.build.result == 'success' && format('The build of {0} passed and pushed nothing, because the guard kept `latest`. Its warning in the run says why.', needs.line.outputs.tag) || inputs.tag != '' && format('To write `latest` and the version tags of {0}, re-run the failed jobs of this run or run Latest with the tag {0}.', inputs.tag) || '' }}
+      commit_sha: ${{ needs.line.outputs.sha || github.sha }}
+      needs: ${{ toJSON(needs) }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

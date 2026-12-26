@@ -179,8 +179,10 @@ reviews:
           written through; its content matches the WebUI trigger format.
     - path: "**/Dockerfile"
       instructions: |
-        - Base image must stay pinned by digest (alpine@sha256:...) on every
-          stage; flag an unpinned or floating tag. Keep the ffmpeg fetch stage's
+        - Base image must stay pinned by digest (alpine:X.Y@sha256:...) on the one
+          `ARG ALPINE_IMAGE=` line, and every stage's FROM must use that ARG; flag an
+          unpinned or floating tag there, and a FROM that names an image itself.
+          latest.yml reads that line to rebuild a release. Keep the ffmpeg fetch stage's
           SHA-256 verification intact — a download without checksum verification
           is a supply-chain hole.
         - HEALTHCHECK must be present and meaningful (pgrep main.py + heartbeat
