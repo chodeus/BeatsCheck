@@ -50,7 +50,7 @@ jobs:
           # release-line reads the tags and the history of main.
           fetch-depth: 0
       - id: line
-        uses: chodeus/chodeus-ops/.github/actions/release-line@2c357d38693d9d640573e42f7768d209c2d55399 # main
+        uses: chodeus/chodeus-ops/.github/actions/release-line@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
         with:
           tag: ${{ inputs.tag }}
           # Only for this file's own push: a release that was just cut is built whatever push its run came from.
@@ -75,7 +75,7 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
     with:
       # The commit of the release. With it the build takes `latest` only when the release-line guard allows it.
       ref: ${{ needs.line.outputs.sha }}
@@ -96,7 +96,7 @@ jobs:
     if: ${{ always() && (needs.line.result == 'failure' || needs.build.result == 'failure' || (needs.build.result == 'success' && needs.build.outputs.pushed != 'true')) }}
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
     with:
       event_type: build
       status: ${{ needs.build.result == 'success' && 'warning' || 'failure' }}
