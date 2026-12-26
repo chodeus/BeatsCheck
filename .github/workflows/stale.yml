@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   stale:
-    uses: chodeus/chodeus-ops/.github/workflows/stale-issues.yml@6e15484f5348c9862408046b962fa7083ceeffeb # main
+    uses: chodeus/chodeus-ops/.github/workflows/stale-issues.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
