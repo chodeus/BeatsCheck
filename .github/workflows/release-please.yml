@@ -23,42 +23,33 @@ jobs:
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
-  # The version-tagged image is built here: a tag pushed with GITHUB_TOKEN starts
-  # no workflow, so docker-publish.yml's tag trigger never fires for a release.
-  version-tag-meta:
+  # The release's own build, and the one that writes its version tags. A tag pushed with
+  # GITHUB_TOKEN starts no workflow, so latest.yml is called from here.
+  latest:
     needs: release
     if: needs.release.outputs.release_created == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      build_number: ${{ steps.m.outputs.number }}
-      build_date: ${{ steps.m.outputs.date }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - id: m
-        run: |
-          set -euo pipefail
-          echo "number=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
-          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
-  version-tag-image:
-    needs: [release, version-tag-meta]
-    # The workflow default above has no packages:write; the reusable build needs it.
+    # The union of what latest.yml's jobs declare; the workflow default above has no packages: write.
     permissions:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    uses: ./.github/workflows/latest.yml
     with:
-      release_version: ${{ needs.release.outputs.version }}
-      # Start the image on each platform and wait for its HEALTHCHECK before pushing.
-      smoke_healthcheck: true
-      build_args: |
-        BUILD_DATE=${{ needs.version-tag-meta.outputs.build_date }}
-        VCS_REF=${{ github.sha }}
-        VERSION=${{ needs.release.outputs.tag_name }}
-        BUILD_NUMBER=${{ needs.version-tag-meta.outputs.build_number }}
+      tag: ${{ needs.release.outputs.tag_name }}
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # A release PR that is merged with GITHUB_TOKEN starts no push run, so `:main` gets the release commit from here.
+  main:
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the build of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run docker-publish.yml --ref "$BRANCH"

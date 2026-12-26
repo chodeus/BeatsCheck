@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>chodeus/chodeus-ops"],
+  "extends": ["github>chodeus/chodeus-ops", "github>chodeus/chodeus-ops:release-line"],
   "packageRules": [
     {
-      "description": "CI's python-version must match the image's Python: alpine:3.24 ships python3 3.14, and no Alpine branch has 3.15 yet. Don't offer a newer Python here; raise this cap in the same PR that moves the alpine base to a release whose python3 is newer.",
+      "description": "CI's python-version must match the image's Python: the Alpine release that the Dockerfile pins ships python3 3.14, and no Alpine branch has 3.15 yet. Don't offer a newer Python here; raise this cap in the same PR that moves the alpine base to a release whose python3 is newer.",
       "matchManagers": ["github-actions"],
       "matchDepNames": ["python"],
       "matchDepTypes": ["uses-with"],
@@ -16,7 +16,7 @@
       "automerge": false
     },
     {
-      "description": "BeatsCheck's own image. Every build on main publishes a new :latest digest, so a digest pin on it reopens a bump PR after each merge, and merging that PR builds again. The compose example stays on bare :latest; do not pin or update it.",
+      "description": "BeatsCheck's own image. Every release, and every rebuild of one for a newer base image or newer packages, publishes a new :latest digest, so a digest pin on it reopens a bump PR each time. The compose example stays on bare :latest; do not pin or update it.",
       "matchPackageNames": ["ghcr.io/chodeus/beatscheck"],
       "enabled": false
     }
