@@ -2,14 +2,14 @@ name: "CodeQL"
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "nightly" ]
     paths:
       - '**/*.py'
       - '.release-please-manifest.json'
       - 'VERSION'
       - '.github/workflows/codeql.yml'
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "nightly" ]
   schedule:
     - cron: '27 3 * * 1'
 

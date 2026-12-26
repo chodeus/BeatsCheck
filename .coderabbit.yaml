@@ -20,8 +20,15 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-  # Single branch: main is the default and is always auto-reviewed. No other PR
-  # targets exist, so base_branches is intentionally omitted.
+    # The default branch is always reviewed; this adds nightly, where the work lands.
+    base_branches:
+      - "^nightly$"
+    # Skips the promotion of nightly to main, the merge of main back into nightly and release-please's release PR:
+    # none of them brings new work.
+    ignore_title_keywords:
+      - "promote nightly"
+      - "merge main into nightly"
+      - "chore(main): release"
   path_filters:
     - "!**/*.png"
     - "!design_handoff_beatscheck_redesign/**"
@@ -182,7 +189,7 @@ reviews:
         - Base image must stay pinned by digest (alpine:X.Y@sha256:...) on the one
           `ARG ALPINE_IMAGE=` line, and every stage's FROM must use that ARG; flag an
           unpinned or floating tag there, and a FROM that names an image itself.
-          latest.yml reads that line to rebuild a release. Keep the ffmpeg fetch stage's
+          Renovate updates that one line, so both stages move together. Keep the ffmpeg fetch stage's
           SHA-256 verification intact — a download without checksum verification
           is a supply-chain hole.
         - HEALTHCHECK must be present and meaningful (pgrep main.py + heartbeat
