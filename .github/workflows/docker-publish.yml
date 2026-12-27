@@ -28,7 +28,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
@@ -43,7 +43,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-guard.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/release-guard.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
 
   # What build puts on the image: the date, the commit count and the version label.
   stamp:
@@ -125,7 +125,7 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     with:
       # Only a run on main or nightly pushes: a pull request's run, or a dispatch on another branch, builds, scans and smoke-tests alone.
       push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/nightly' }}
@@ -147,7 +147,7 @@ jobs:
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
     if: ${{ failure() && github.event_name != 'pull_request' }}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     with:
       event_type: build
       status: failure

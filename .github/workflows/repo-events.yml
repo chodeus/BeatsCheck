@@ -18,6 +18,6 @@ permissions:
 
 jobs:
   notify:
-    uses: chodeus/chodeus-ops/.github/workflows/repo-events.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/repo-events.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
