@@ -28,7 +28,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
@@ -167,7 +167,7 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     with:
       push: ${{ github.event_name != 'pull_request' }}
       # Start the image on each platform and wait for its HEALTHCHECK before pushing.
@@ -188,7 +188,7 @@ jobs:
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
     if: ${{ failure() && github.event_name != 'pull_request' }}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     with:
       event_type: build
       status: failure

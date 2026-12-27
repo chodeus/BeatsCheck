@@ -30,7 +30,7 @@ jobs:
       actions: write
     # Pin to an immutable SHA, not @main: a commit to chodeus-ops main would
     # otherwise run in every consumer repo with its GITHUB_TOKEN (actions: write).
-    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     with:
       # Written out in lower case: the registry takes no capitals, and github.repository has them here.
       image: ghcr.io/chodeus/beatscheck:${{ matrix.tag }}
