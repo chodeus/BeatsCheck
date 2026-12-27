@@ -1,4 +1,4 @@
-# The base image of both stages, pinned by digest. Renovate updates it on main and on nightly, and a new major on nightly only.
+# The base image of both stages, pinned by digest. Renovate updates it on main and on nightly; a new Alpine release or a new major on nightly only, merged by hand.
 ARG ALPINE_IMAGE=alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # ---- ffmpeg fetch stage ----
@@ -56,7 +56,7 @@ ENV PUID=99 \
     CONFIG_DIR=/config \
     BUILD_NUMBER=${BUILD_NUMBER}
 
-# Echoing BUILD_DATE makes every build re-run the upgrade instead of reusing a cached layer.
+# Echoing BUILD_DATE makes a build with a new date run the upgrade again instead of reusing a cached layer.
 RUN echo "packages as of ${BUILD_DATE}" && \
     apk --no-cache upgrade && \
     apk --no-cache add \

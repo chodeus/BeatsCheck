@@ -1,7 +1,7 @@
 name: "Docker Build & Publish"
 
-# Builds, scans and smoke-tests every PR. A push to main or nightly, or a dispatch (image-refresh.yml sends one when a tag's packages
-# are behind), also pushes the image under its branch's name, and main's as `:latest` too, unless the branch has moved on.
+# Once lint and the tests pass, a run builds, scans and smoke-tests the image. Only a push or a dispatch on main or nightly (image-refresh.yml
+# sends one when a tag's packages are behind) also pushes it under its branch's name, and main's as `:latest` too, unless the branch has moved on.
 
 on:
   push:
@@ -28,52 +28,25 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
+    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
-  # On a push: sets the release-guard status on release-please's open release PR, red when nightly holds commits main lacks.
-  # release-please lists a commit in no release when it is older than a release and reaches main after it.
+  # On a push: sets the release-guard status on release-please's open release PR, red while nightly holds commits that main lacks.
+  # Never make that status a required check: only a release PR gets it.
   release-guard:
     needs: release
     # Keep the status function: release is skipped off main, which would skip this job too.
     if: ${{ !cancelled() && github.event_name == 'push' }}
+    # What release-guard.yml's job declares.
     permissions:
       contents: read
       pull-requests: read
       statuses: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Tell the release PR whether nightly is promoted
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # Only a branch of this repository: a fork can borrow the name.
-          head=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=main&per_page=100" \
-            --jq ".[] | select(.head.repo.full_name == \"${GITHUB_REPOSITORY}\" and (.head.ref | startswith(\"release-please--\"))) | .head.sha")
-          if [ -z "$head" ]; then
-            echo "No release pull request is open."
-            exit 0
-          fi
-          ahead=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...nightly" --jq .ahead_by)
-          if [ "$ahead" = "0" ]; then
-            state=success
-            text="main holds every commit of nightly."
-          else
-            state=failure
-            text="nightly has ${ahead} commit(s) that main lacks. Promote nightly before merging this."
-          fi
-          gh api "repos/${GITHUB_REPOSITORY}/statuses/${head}" --silent \
-            -f context=release-guard -f state="$state" -f description="$text"
-          echo "${state}: ${text}"
+    uses: chodeus/chodeus-ops/.github/workflows/release-guard.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
 
-  # What build puts on the image: the date, the commit count, the version label and, on a push to main, the version of
-  # the release that was cut from that commit, if there is one.
+  # What build puts on the image: the date, the commit count and the version label.
   stamp:
-    needs: release
-    # Keep the status function: release is skipped on all but pushes to main, and a failed one must not hold back the image.
-    if: ${{ !cancelled() }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -81,12 +54,11 @@ jobs:
       number: ${{ steps.count.outputs.number }}
       date: ${{ steps.count.outputs.date }}
       label: ${{ steps.count.outputs.label }}
-      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The whole history for the count, and the tags that come with it for the tag step.
+          # The whole history, for the count.
           fetch-depth: 0
       - id: count
         run: |
@@ -101,21 +73,6 @@ jobs:
             echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "label=${label}"
           } >> "$GITHUB_OUTPUT"
-      # Not from the release job's outputs: a second run of it has none, and they can name the release of another commit.
-      - id: tag
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          set -euo pipefail
-          # This repository has releases, so an empty list means that the checkout brought no tags.
-          if [ -z "$(git tag --list 'v[0-9]*')" ]; then
-            echo "::error::The checkout holds no release tag, so this run cannot tell whether it builds a release."
-            exit 1
-          fi
-          cut=$(git tag --points-at "$GITHUB_SHA" --list 'v[0-9]*' | grep -E '^v[0-9.]+$' | sort -V | tail -n 1 || true)
-          echo "The release cut from ${GITHUB_SHA}: ${cut:-none}."
-          if [ -n "$cut" ]; then
-            echo "version=${cut#v}" >> "$GITHUB_OUTPUT"
-          fi
 
   # Lint and tests gate the build, so a broken push can't publish an image.
   # CodeQL runs in codeql.yml; branch protection is what makes it required.
@@ -158,8 +115,9 @@ jobs:
         run: node --check app/static/app.js
 
   build:
-    needs: [stamp, lint, test]
-    # Keep the status function: without one, the release job skipped upstream of stamp skips this job too.
+    # After release: on the push that a release is cut from, its tag must exist before the build reads the tags.
+    needs: [release, stamp, lint, test]
+    # Keep the status function: release is skipped on all but pushes to main, and a failed one must not hold back the image.
     if: ${{ !cancelled() && needs.stamp.result == 'success' && needs.lint.result == 'success' && needs.test.result == 'success' }}
     # The union the called workflow's jobs declare: checkout, the GHCR push,
     # and the Trivy SARIF upload. A called workflow can only reduce these.
@@ -167,14 +125,15 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
     with:
-      push: ${{ github.event_name != 'pull_request' }}
+      # Only a run on main or nightly pushes: a pull request's run, or a dispatch on another branch, builds, scans and smoke-tests alone.
+      push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/nightly' }}
       # Start the image on each platform and wait for its HEALTHCHECK before pushing.
       smoke_healthcheck: true
-      # Set only on the push to main that a release was cut from: docker-build then adds the X.Y.Z and X.Y tags.
-      release_version: ${{ needs.stamp.outputs.version }}
-      # BUILD_DATE changes with every build, so the upgrade layer never comes from the cache.
+      # The run of the push to main that a release is cut from also pushes that release's version tags. No other run gets a version.
+      release_version: auto
+      # BUILD_DATE, new each time stamp runs, makes the build run the upgrade layer again. A re-run that leaves stamp out keeps the old date.
       build_args: |
         BUILD_DATE=${{ needs.stamp.outputs.date }}
         VCS_REF=${{ github.sha }}
@@ -188,13 +147,13 @@ jobs:
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
     if: ${{ failure() && github.event_name != 'pull_request' }}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
     with:
       event_type: build
       status: failure
       title: "❌ ${{ github.workflow }} failed: ${{ github.ref_name }}"
       # In place of the default text, which says that the build failed whichever job did.
-      description: "A job failed; the names are below. If this commit is a release, only a run of this commit publishes its version tags: run the failed jobs again."
+      description: "A job failed; the names are below. If this commit is a release, only a run of this commit publishes its version tags. Re-run all jobs, so that the build installs today's packages."
       # Names the jobs that failed: with a good build, that is another one.
       needs: ${{ toJSON(needs) }}
       commit_sha: ${{ github.sha }}
