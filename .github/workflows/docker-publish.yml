@@ -142,8 +142,20 @@ jobs:
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
+  # On the push to main that a release is cut from: brings the release back into nightly, which only ever gains commits.
+  # A clash, or a commit made by hand on main, leaves nightly as it is and a pull request open.
+  merge-back:
+    needs: [release, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # What release-backmerge.yml's job declares.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: chodeus/chodeus-ops/.github/workflows/release-backmerge.yml@5e7d89cfe0b3c424da3b2e0bc0fd3bb74e7a067d # main
+
   notify-failure:
-    needs: [release, release-guard, stamp, lint, test, build]
+    needs: [release, release-guard, stamp, lint, test, build, merge-back]
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
     if: ${{ failure() && github.event_name != 'pull_request' }}
@@ -153,7 +165,7 @@ jobs:
       status: failure
       title: "❌ ${{ github.workflow }} failed: ${{ github.ref_name }}"
       # In place of the default text, which says that the build failed whichever job did.
-      description: "A job failed; the names are below. If this commit is a release, only a run of this commit publishes its version tags. Re-run all jobs, so that the build installs today's packages."
+      description: "${{ needs.merge-back.outputs.stopped || 'A job failed; the names are below. If this commit is a release, only a run of this commit publishes its version tags. Re-run all jobs, so that the build installs today''s packages.' }}"
       # Names the jobs that failed: with a good build, that is another one.
       needs: ${{ toJSON(needs) }}
       commit_sha: ${{ github.sha }}
