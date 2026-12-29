@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.1](https://github.com/chodeus/BeatsCheck/compare/v1.7.0...v1.7.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **docker:** :latest is built from the newest release, and :nightly from main ([#344](https://github.com/chodeus/BeatsCheck/issues/344)) ([f07dbba](https://github.com/chodeus/BeatsCheck/commit/f07dbba696604d6e9c2c20a47aeee63c40529f69))
+
 ## [1.7.0](https://github.com/chodeus/BeatsCheck/compare/v1.6.0...v1.7.0) (2026-12-26)
 
 
