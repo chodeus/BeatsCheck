@@ -37,7 +37,7 @@ jobs:
       # Must accept workflow_dispatch. A cached build must also bust the upgrade layer
       # with a per-build ARG it references, or the rebuild ships the same packages.
       workflow: ${{ matrix.workflow }}
-      # Both tags are built from the default branch, whichever branch a manual run is started on.
+      # Both workflows start on the default branch, whichever branch a manual run is started on.
       ref: ${{ github.event.repository.default_branch }}
     # Posts the package changes, or a failure; a clean check posts nothing.
     secrets:
