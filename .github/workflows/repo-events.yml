@@ -1,5 +1,5 @@
 # Discord posts for issues, PRs, discussions and manually published releases.
-# release-please's releases post from the release job of docker-publish.yml: GITHUB_TOKEN events start no workflow.
+# release-please's releases post from release-please.yml: GITHUB_TOKEN events start no workflow.
 
 name: Repo events
 
@@ -18,6 +18,6 @@ permissions:
 
 jobs:
   notify:
-    uses: chodeus/chodeus-ops/.github/workflows/repo-events.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
+    uses: chodeus/chodeus-ops/.github/workflows/repo-events.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
