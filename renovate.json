@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>chodeus/chodeus-ops", "github>chodeus/chodeus-ops:release-line", "github>chodeus/chodeus-ops:two-branches"],
+  "extends": ["github>chodeus/chodeus-ops", "github>chodeus/chodeus-ops:release-line"],
   "packageRules": [
     {
-      "description": "CI's python-version must match the image's Python: the Alpine release that the Dockerfile pins ships python3 3.14, and no Alpine branch has 3.15 yet. Don't offer a newer Python here; raise this cap in the same PR that moves the alpine base to a release whose python3 is newer.",
+      "description": "CI's python-version must match the image's Python: the Alpine release that the Dockerfile pins ships python3 3.14, and no Alpine release has 3.15 yet. Don't offer a newer Python here; raise this cap in the same PR that moves the alpine base to a release whose python3 is newer.",
       "matchManagers": ["github-actions"],
       "matchDepNames": ["python"],
       "matchDepTypes": ["uses-with"],
@@ -14,12 +14,6 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["alpine"],
       "matchUpdateTypes": ["minor"],
-      "automerge": false
-    },
-    {
-      "description": "Require manual review for chodeus-ops digest updates. The central preset auto-merges digests, but Renovate's cache can lag behind pushes we make manually during incident response — auto-merge has already silently downgraded a chodeus-ops pin to a broken SHA (chodeus/BeatsCheck#26). Opt-out here until the race is resolved upstream.",
-      "matchDepNames": ["chodeus/chodeus-ops"],
-      "matchUpdateTypes": ["digest"],
       "automerge": false
     },
     {

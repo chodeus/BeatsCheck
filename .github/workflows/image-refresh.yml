@@ -1,5 +1,5 @@
-# Daily: when the OS packages of `:latest` or `:nightly` fall behind, dispatch docker-publish.yml on the
-# tag's branch; its build, scan and smoke gates decide whether the refresh ships.
+# Daily: when the OS packages of `:latest` or `:nightly` fall behind, dispatch the workflow that builds
+# the tag; its build, scan and smoke gates, and the guard of `:latest`, decide whether the refresh ships.
 
 name: Image refresh
 
@@ -18,11 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # A build of the default branch is `:latest`, so a manual run from another branch still refreshes it.
+          # latest.yml builds the newest release again; docker-publish.yml builds main again.
           - tag: latest
-            ref: ${{ github.event.repository.default_branch }}
+            workflow: latest.yml
           - tag: nightly
-            ref: nightly
+            workflow: docker-publish.yml
     # The called workflow can only reduce what this job grants: the pull needs
     # packages: read and the dispatch needs actions: write.
     permissions:
@@ -36,9 +36,9 @@ jobs:
       image: ghcr.io/chodeus/beatscheck:${{ matrix.tag }}
       # Must accept workflow_dispatch. A cached build must also bust the upgrade layer
       # with a per-build ARG it references, or the rebuild ships the same packages.
-      workflow: docker-publish.yml
-      # The branch whose build carries the tag.
-      ref: ${{ matrix.ref }}
+      workflow: ${{ matrix.workflow }}
+      # Both tags are built from the default branch, whichever branch a manual run is started on.
+      ref: ${{ github.event.repository.default_branch }}
     # Posts the package changes, or a failure; a clean check posts nothing.
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

@@ -1,0 +1,53 @@
+# From chodeus-ops templates/caller-release-please.yml. Opens or updates the release PR; merging that PR cuts the release and builds `:latest`.
+
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      pull-requests: write
+      # The called workflow approves the CI runs of its release PR.
+      actions: write
+    # No `automerge`: a release waits for a merge by hand.
+    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # A tag that GITHUB_TOKEN pushed starts no workflow, so the build of the release is called from here.
+  latest:
+    needs: release
+    # Keep the status function: a release job that failed after it cut the release must not hold back the image.
+    if: ${{ !cancelled() && needs.release.outputs.release_created == 'true' }}
+    # The union of what latest.yml's jobs declare.
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/latest.yml
+    with:
+      tag: ${{ needs.release.outputs.tag_name }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # Only for a failed release job: latest.yml posts its own result.
+  notify:
+    needs: release
+    if: ${{ always() && needs.release.result == 'failure' }}
+    permissions: {}
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    with:
+      event_type: workflow
+      status: failure
+      title: '❌ Release Please failed'
+      description: 'The release pull request can be out of date, or a merged one not released. If the release exists and its image does not, run Latest with its tag. The run has the error.'
+      commit_sha: ${{ github.sha }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

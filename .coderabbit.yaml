@@ -20,13 +20,8 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-    # The default branch is always reviewed; this adds nightly, where the work lands.
-    base_branches:
-      - "^nightly$"
-    # Skips the promotion of nightly to main, the merge of main back into nightly and release-please's release PR
+    # Skips release-please's release PR
     ignore_title_keywords:
-      - "promote nightly"
-      - "merge main into nightly"
       - "chore(main): release"
   path_filters:
     - "!**/*.png"

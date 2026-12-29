@@ -1,5 +1,5 @@
 # Discord posts for issues, PRs, discussions and manually published releases.
-# release-please's releases post from the release job of docker-publish.yml: GITHUB_TOKEN events start no workflow.
+# release-please's releases post from release-please.yml: GITHUB_TOKEN events start no workflow.
 
 name: Repo events
 

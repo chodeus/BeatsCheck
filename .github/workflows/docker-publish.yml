@@ -1,11 +1,11 @@
 name: "Docker Build & Publish"
 
-# Once lint and the tests pass, a run builds, scans and smoke-tests the image. Only a push or a dispatch on main or nightly (image-refresh.yml
-# sends one when a tag's packages are behind) also pushes it under its branch's name, and main's as `:latest` too, unless the branch has moved on.
+# Once lint and the tests pass, a run builds, scans and smoke-tests the image. Only a push to main, or a dispatch on it (image-refresh.yml
+# sends one when `:nightly` is behind on packages), also pushes it, as `:nightly` unless main has moved on. latest.yml builds the other tags.
 
 on:
   push:
-    branches: [main, nightly]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -13,39 +13,12 @@ permissions:
   contents: read
 
 concurrency:
-  # A PR's runs share a group, so a new push cancels the one before. Every other run has a group of its own:
-  # a cancelled run of a release commit would leave that release without its version tags.
+  # A PR's runs share a group, so a new push cancels the one before. Every other run has a group of its own.
   group: docker-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  # Runs only on a push to main: opens or updates release-please's release PR, and cuts the release once that PR is merged.
-  # A release: promote nightly to main with a merge commit, merge that PR, then merge main back into nightly, which brings VERSION.
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # What release-please.yml's job declares; GitHub checks it at startup, even on the runs that skip this job.
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
-    secrets:
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-
-  # On a push: sets the release-guard status on release-please's open release PR, red while nightly holds commits that main lacks.
-  # Never make that status a required check: only a release PR gets it.
-  release-guard:
-    needs: release
-    # Keep the status function: release is skipped off main, which would skip this job too.
-    if: ${{ !cancelled() && github.event_name == 'push' }}
-    # What release-guard.yml's job declares.
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-guard.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
-
-  # What build puts on the image: the date, the commit count and the version label.
+  # What build puts on the image.
   stamp:
     permissions:
       contents: read
@@ -53,7 +26,6 @@ jobs:
     outputs:
       number: ${{ steps.count.outputs.number }}
       date: ${{ steps.count.outputs.date }}
-      label: ${{ steps.count.outputs.label }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,15 +35,9 @@ jobs:
       - id: count
         run: |
           set -euo pipefail
-          label=$GITHUB_REF_NAME
-          # On main the label is the version the app itself reports: the first value in VERSION, as app/main.py reads it.
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            label="v$(awk -F'#' '{ gsub(/[[:space:]]/, "", $1); if ($1 != "") { print $1; exit } }' VERSION)"
-          fi
           {
             echo "number=$(git rev-list --count HEAD)"
             echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            echo "label=${label}"
           } >> "$GITHUB_OUTPUT"
 
   # Lint and tests gate the build, so a broken push can't publish an image.
@@ -115,57 +81,44 @@ jobs:
         run: node --check app/static/app.js
 
   build:
-    # After release: on the push that a release is cut from, its tag must exist before the build reads the tags.
-    needs: [release, stamp, lint, test]
-    # Keep the status function: release is skipped on all but pushes to main, and a failed one must not hold back the image.
-    if: ${{ !cancelled() && needs.stamp.result == 'success' && needs.lint.result == 'success' && needs.test.result == 'success' }}
+    needs: [stamp, lint, test]
     # The union the called workflow's jobs declare: checkout, the GHCR push,
     # and the Trivy SARIF upload. A called workflow can only reduce these.
     permissions:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
     with:
-      # Only a run on main or nightly pushes: a pull request's run, or a dispatch on another branch, builds, scans and smoke-tests alone.
-      push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/nightly' }}
+      # Only a run on main pushes: a pull request's run, or a dispatch on another branch, builds, scans and smoke-tests alone.
+      push: ${{ github.ref == 'refs/heads/main' }}
+      # `:main` and `:latest` are latest.yml's.
+      default_branch_tag: nightly
+      latest: 'false'
       # Start the image on each platform and wait for its HEALTHCHECK before pushing.
       smoke_healthcheck: true
-      # The run of the push to main that a release is cut from also pushes that release's version tags. No other run gets a version.
-      release_version: auto
       # BUILD_DATE, new each time stamp runs, makes the build run the upgrade layer again. A re-run that leaves stamp out keeps the old date.
       build_args: |
         BUILD_DATE=${{ needs.stamp.outputs.date }}
         VCS_REF=${{ github.sha }}
-        VERSION=${{ needs.stamp.outputs.label }}
+        VERSION=${{ github.ref == 'refs/heads/main' && 'nightly' || github.ref_name }}
         BUILD_NUMBER=${{ needs.stamp.outputs.number }}
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
-  # On the push to main that a release is cut from: brings the release back into nightly, which only ever gains commits.
-  # A clash, or a commit made by hand on main, leaves nightly as it is and a pull request open.
-  merge-back:
-    needs: [release, build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # What release-backmerge.yml's job declares.
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/release-backmerge.yml@5e7d89cfe0b3c424da3b2e0bc0fd3bb74e7a067d # main
-
   notify-failure:
-    needs: [release, release-guard, stamp, lint, test, build, merge-back]
+    needs: [stamp, lint, test, build]
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
     if: ${{ failure() && github.event_name != 'pull_request' }}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
     with:
       event_type: build
       status: failure
       title: "❌ ${{ github.workflow }} failed: ${{ github.ref_name }}"
       # In place of the default text, which says that the build failed whichever job did.
-      description: "${{ needs.merge-back.outputs.stopped || 'A job failed; the names are below. If this commit is a release, only a run of this commit publishes its version tags. Re-run all jobs, so that the build installs today''s packages.' }}"
+      description: "A job failed; the names are below. Re-run all jobs, so that the build installs today's packages."
+      image_tag: ${{ github.ref == 'refs/heads/main' && 'beatscheck:nightly' || '' }}
       # Names the jobs that failed: with a good build, that is another one.
       needs: ${{ toJSON(needs) }}
       commit_sha: ${{ github.sha }}
