@@ -17,7 +17,7 @@ jobs:
       # The called workflow approves the CI runs of its release PR.
       actions: write
     # No `automerge`: a release waits for a merge by hand.
-    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@163946e548df0352a4738ba6f8886fd8ec8e643f # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
@@ -42,7 +42,7 @@ jobs:
     needs: release
     if: ${{ always() && needs.release.result == 'failure' }}
     permissions: {}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@163946e548df0352a4738ba6f8886fd8ec8e643f # main
     with:
       event_type: workflow
       status: failure

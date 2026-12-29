@@ -88,7 +88,7 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@163946e548df0352a4738ba6f8886fd8ec8e643f # main
     with:
       # Only a run on main pushes: a pull request's run, or a dispatch on another branch, builds, scans and smoke-tests alone.
       push: ${{ github.ref == 'refs/heads/main' }}
@@ -111,7 +111,7 @@ jobs:
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
     if: ${{ failure() && github.event_name != 'pull_request' }}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@163946e548df0352a4738ba6f8886fd8ec8e643f # main
     with:
       event_type: build
       status: failure

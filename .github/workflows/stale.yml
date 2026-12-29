@@ -1,4 +1,4 @@
-name: Stale issues & PRs
+name: Stale issues
 
 on:
   schedule:
@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  issues: write
-  pull-requests: write
-  # actions/stale replaces its saved-progress cache via the caches API.
-  actions: write
+  contents: read
 
 jobs:
   stale:
-    uses: chodeus/chodeus-ops/.github/workflows/stale-issues.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
+    # What stale-issues.yml declares: it labels and closes issues, takes an old label off an updated PR, and replaces its state cache.
+    permissions:
+      issues: write
+      pull-requests: write
+      actions: write
+    uses: chodeus/chodeus-ops/.github/workflows/stale-issues.yml@2d6b12ee51cf9f7e0dc45f551e127fae4eb60662 # main

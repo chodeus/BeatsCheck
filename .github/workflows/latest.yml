@@ -1,6 +1,6 @@
 name: "Latest"
 
-# Builds the newest release as `:latest` and `:main`, one image, with main's newer base image of the same line (name, major and suffix),
+# Builds the newest release as `:latest` and `:main`, one image, with main's newer base image of the same line (name, major, minor and suffix),
 # so the base image and the system packages move between releases. Version tags come only from a run that is given the release's tag.
 
 on:
@@ -50,7 +50,7 @@ jobs:
           # release-line reads the tags and the history of main.
           fetch-depth: 0
       - id: line
-        uses: chodeus/chodeus-ops/.github/actions/release-line@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+        uses: chodeus/chodeus-ops/.github/actions/release-line@163946e548df0352a4738ba6f8886fd8ec8e643f # main
         with:
           tag: ${{ inputs.tag }}
           # Only for this file's own push: a release that was just cut is built whatever push its run came from.
@@ -75,7 +75,7 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@163946e548df0352a4738ba6f8886fd8ec8e643f # main
     with:
       # The commit of the release. With it the build takes `latest` only when the release-line guard allows it.
       ref: ${{ needs.line.outputs.sha }}
@@ -97,7 +97,7 @@ jobs:
     if: ${{ always() && (needs.line.result == 'failure' || needs.build.result == 'failure' || (needs.build.result == 'success' && needs.build.outputs.pushed != 'true')) }}
     # notify-discord.yml declares permissions: {} — it needs no scopes.
     permissions: {}
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@e1d5e6c9b7e2a1f30b1f1cdf3fd6752f2c31333c # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@163946e548df0352a4738ba6f8886fd8ec8e643f # main
     with:
       event_type: build
       status: ${{ needs.build.result == 'success' && 'warning' || 'failure' }}

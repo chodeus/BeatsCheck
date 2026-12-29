@@ -108,7 +108,7 @@ The third argument is the log file path. All state files (`processed.txt`, `corr
 
 | Tag | What you get |
 |-----|--------------|
-| `latest` | The newest release. It is built again, with the same BeatsCheck version, when its base image or its system packages have updates, so a security fix can reach it between releases. A new major version of the base image waits for the next release. |
+| `latest` | The newest release. It is built again, with the same BeatsCheck version, when its base image or its system packages have updates, so a security fix can reach it between releases. A new version of the base image, such as Alpine 3.26, waits for the next release. |
 | `X.Y.Z`, such as `1.5.9` | That release only. It gets no automatic updates: what `latest` gets after the release does not reach it. |
 | `X.Y`, such as `1.5` | The newest release of that minor version. Like `X.Y.Z`, it gets no automatic updates between releases. |
 | `main` | The same image as `latest`. |
