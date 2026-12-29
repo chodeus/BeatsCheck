@@ -1,7 +1,7 @@
 name: "Docker Build & Publish"
 
 # Once lint and the tests pass, a run builds, scans and smoke-tests the image. Only a push to main, or a dispatch on it (image-refresh.yml
-# sends one when `:nightly` is behind on packages), also pushes it, as `:nightly` unless main has moved on. latest.yml builds the other tags.
+# sends one when `:nightly` is behind on packages), also pushes it, as `:nightly` unless main has moved on. latest.yml builds `:latest`, `:main` and the version tags.
 
 on:
   push:
