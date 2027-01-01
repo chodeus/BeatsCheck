@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.2](https://github.com/chodeus/BeatsCheck/compare/v1.7.1...v1.7.2) (2027-01-01)
+
+
+### Documentation
+
+* a contributing guide, and the rules for a change ([@chodeus](https://github.com/chodeus)) ([8b56be1](https://github.com/chodeus/BeatsCheck/commit/8b56be1f04aada17be8aae9a6e42b6a4b0f1df25))
+
 ## [1.7.1](https://github.com/chodeus/BeatsCheck/compare/v1.7.0...v1.7.1) (2026-12-29)
 
 

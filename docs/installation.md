@@ -51,7 +51,7 @@ docker exec beatscheck rescan
 docker pull ghcr.io/chodeus/beatscheck:latest
 
 wget -O /boot/config/plugins/dockerMan/templates-user/my-BeatsCheck.xml \
-  https://raw.githubusercontent.com/chodeus/BeatsCheck/v1.7.1/beats-check.xml  # x-release-please-version
+  https://raw.githubusercontent.com/chodeus/BeatsCheck/v1.7.2/beats-check.xml  # x-release-please-version
 ```
 
 ### Add the container
